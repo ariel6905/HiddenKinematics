@@ -99,6 +99,8 @@ DAgger + PPO runs on 3 GPUs (`--launch` sets the launcher, `torchrun` by default
 
 ### Evaluation
 
+We have released the checkpoints [here](https://drive.google.com/drive/folders/1K7fS9b5OP_mvn6oMMBLNrwweWbtcDZmb).
+
 ```bash
 python scripts/evaluate.py --ckpt runs/dagger_ppo/final.pt --bc_ckpt <bc.pt> --prior <door.pkl> <drawer.pkl> --split train val
 ```

@@ -1,6 +1,7 @@
 """Evaluate the vision-based policy: success rate of opening the target door or drawer.
 
   python scripts/evaluate.py --ckpt runs/dagger_ppo/final.pt --split train val
+  python scripts/evaluate.py --ckpt runs/dagger_ppo/final.pt --split riddle --seed 1   # ArticuRiddle
 """
 import argparse
 import json
@@ -11,7 +12,7 @@ from collections import defaultdict
 from src.utils import exit_cleanly_on_sigterm, hard_exit, run_each  # noqa: E402
 
 exit_cleanly_on_sigterm()
-from src.envs import default_asset_root, list_assets, make_env  # noqa: E402  (before torch)
+from src.envs import default_asset_root, list_assets, make_env, riddle_sources  # noqa: E402  (before torch)
 import numpy as np  # noqa: E402
 import torch  # noqa: E402
 
@@ -22,7 +23,8 @@ from src.algorithms.dagger_ppo.models import load_student  # noqa: E402
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--category", nargs="+", choices=["door", "drawer"], default=["door", "drawer"])
-    ap.add_argument("--split", nargs="+", choices=["train", "val"], default=["train"])
+    ap.add_argument("--split", nargs="+", choices=["train", "val", "riddle"], default=["train"],
+                    help="riddle: ArticuRiddle, read from <asset_root>/ArticuRiddle")
     ap.add_argument("--chunk", type=int, default=40, help="assets per process")
     ap.add_argument("--ckpt", default="weights/dagger_ppo.pt", help="DAgger+PPO checkpoint")
     ap.add_argument("--bc_ckpt", default="weights/bc.pt", help="BC checkpoint the policy was trained from")
@@ -87,13 +89,20 @@ def run_chunk(args, category, split, start, end):
     dev = "cuda:0"
 
     root = args.asset_root or default_asset_root()
+    prior = load_prior(args.prior)
+    if split == "riddle":   # an ArticuRiddle object uses the prior of the PartManip asset it was derived from
+        prior.update({name: prior[src] for name, src in riddle_sources(root).items() if src in prior})
     assets = list_assets(root, category, split)[start:end]
+    no_prior = [p.name for p in assets if p.name not in prior]
+    if no_prior:
+        print(f"[eval] WARNING: skipping {len(no_prior)} asset(s) without an articulation prior: {no_prior}")
+        assets = [p for p in assets if p.name in prior]
     if not assets:
         print(f"[eval] no assets in [{start}:{end})"); hard_exit(0)
     env = make_env("student", {"train": assets}, device_id=0, asset_root=root)
     student, a_mean, a_std = load_student(args.bc_ckpt, dev, args.ckpt)
     student.eval()
-    perception = ArticulationFlow(env, load_prior(args.prior), dev, args.prior_mode)
+    perception = ArticulationFlow(env, prior, dev, args.prior_mode)
     names = [p.name for p in env.selected_asset_path_list]
 
     records = []

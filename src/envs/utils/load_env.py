@@ -1,4 +1,6 @@
-"""Asset lists of the PartManip dataset (``<asset_root>/<category>/<split>/<asset_name>/``)."""
+"""Asset lists of the PartManip dataset (``<asset_root>/<category>/<split>/<asset_name>/``)
+and of ArticuRiddle (``<asset_root>/ArticuRiddle/<category>/<asset_name>/``)."""
+import csv
 import os
 import re
 import xml.etree.ElementTree as ET
@@ -43,9 +45,21 @@ def usable(asset_dir, category):
             and _target_joint_movable(asset_dir))
 
 
+RIDDLE_DIR = "ArticuRiddle"   # <asset_root>/ArticuRiddle/{door,drawer}/<asset_name>/ + metadata.csv
+
+
+def riddle_sources(asset_root):
+    """ArticuRiddle asset name -> name of the PartManip asset it was derived from (``metadata.csv``)."""
+    with open(Path(asset_root) / RIDDLE_DIR / "metadata.csv") as f:
+        return {r["asset"]: r["source_asset"] for r in csv.DictReader(f)}
+
+
 def list_assets(asset_root, category, split, names=None):
     """List the usable assets of one category and split, sorted by name."""
-    dirs = [Path(asset_root) / category / d for d in _SPLIT_DIRS[split]]
+    if split == "riddle":
+        dirs = [Path(asset_root) / RIDDLE_DIR / category]
+    else:
+        dirs = [Path(asset_root) / category / d for d in _SPLIT_DIRS[split]]
     base = next((d for d in dirs if d.is_dir()), dirs[0])
     if names is not None:
         paths = [base / n for n in names]

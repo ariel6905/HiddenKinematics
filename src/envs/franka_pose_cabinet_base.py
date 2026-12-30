@@ -20,6 +20,7 @@ from .utils.perform_action import apply_actions
 from .utils.compute import part_and_handle_bbox
 from .utils.get_observation import observe
 from .utils.get_reward import compute_reward
+from .utils.load_env import RIDDLE_DIR
 
 
 class CabinetEnv:
@@ -38,7 +39,9 @@ class CabinetEnv:
         self.cabinet_num = len(self.selected_asset_path_list)
         self.env_num = self.num_envs = self.cabinet_num * self.env_per_asset
         self.env_num_train = len(assets["train"]) * self.env_per_asset        # Envs are ordered train, val
-        self.is_door_cabinet = torch.tensor([p.parent.parent.name == "door" for p in self.selected_asset_path_list],
+        # <category>/<split>/<asset> (PartManip) or ArticuRiddle/<category>/<asset>
+        self.is_door_cabinet = torch.tensor([(p.parent if p.parent.parent.name == RIDDLE_DIR else p.parent.parent).name == "door"
+                                             for p in self.selected_asset_path_list],
                                             device=self.device, dtype=torch.bool)
         self.is_door = self.is_door_cabinet.repeat_interleave(self.env_per_asset)
         op = cfg["open_proportion"]

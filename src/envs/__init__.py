@@ -8,7 +8,7 @@ os.environ.setdefault("CUDA_DEVICE_ORDER", "PCI_BUS_ID")
 import yaml  # noqa: E402
 from isaacgym import gymapi  # noqa: E402
 
-from .utils.load_env import SPLITS, default_asset_root, list_assets, read_shard
+from .utils.load_env import SPLITS, default_asset_root, list_assets, read_shard, riddle_sources
 from .utils.misc import PHYSX, SIM_DT
 
 _CFG_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "configs", "env.yaml")
@@ -45,4 +45,4 @@ def make_env(preset, assets, device_id=0, asset_root=None, **overrides):
     return CabinetEnv(env_config(preset, asset_root, **overrides), sim_params(), assets, device_id)
 
 
-__all__ = ["make_env", "env_config", "list_assets", "read_shard", "default_asset_root"]
+__all__ = ["make_env", "env_config", "list_assets", "read_shard", "riddle_sources", "default_asset_root"]
